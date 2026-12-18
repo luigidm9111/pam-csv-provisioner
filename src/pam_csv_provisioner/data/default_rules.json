@@ -1,0 +1,36 @@
+{
+ "naming": {
+  "account_name": "^[a-z][a-z0-9._-]{2,31}$",
+  "asset_name": "^[a-z0-9][a-z0-9-]{2,62}$"
+ },
+ "allowed_roles": [
+  "viewer",
+  "operator",
+  "admin",
+  "auditor"
+ ],
+ "allowed_policies": [
+  "standard",
+  "approval",
+  "approval-dual",
+  "break-glass"
+ ],
+ "privileged_roles": [
+  "admin"
+ ],
+ "privileged_requires_policies": [
+  "approval",
+  "approval-dual",
+  "break-glass"
+ ],
+ "privileged_requires_expiry": true,
+ "max_privileged_expiry_days": 90,
+ "generic_account_names": [
+  "root",
+  "admin",
+  "administrator",
+  "sa"
+ ],
+ "max_accounts_per_asset": 8,
+ "forbid_wildcards": true
+}

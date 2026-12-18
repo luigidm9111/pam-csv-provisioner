@@ -1,0 +1,7 @@
+account_name,asset_name,network_address,platform,role,access_policy,privileged,expires_on
+alice.demo,srv-app-01,10.0.0.11,linux,operator,standard,false,
+bob.demo,srv-app-01,10.0.0.11,linux,admin,standard,true,
+carol.demo,srv-app-01,10.0.0.11,linux,admin,approval,true,2027-02-10
+carol.demo,srv-app-01,10.0.0.11,linux,admin,approval,true,2027-02-10
+Dave_Demo,srv-db-01,10.0.0.21,linux,viewer,standard,false,
+root,srv-db-01,10.0.0.22,linux,admin,approval-dual,true,2028-01-01
