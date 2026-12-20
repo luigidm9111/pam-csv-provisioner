@@ -23,7 +23,7 @@ Negli ambienti PAM reali le richieste di accesso arrivano da **fonti eterogenee 
 1. **Normalizzazione (`sources.py`)**: i *source adapter* trasformano CSV con colonne diverse (via mapping JSON/YAML), JSON ed export AD (LDIF/CSV gia' derivati) in uno schema canonico unico.
 2. **Validazione (`validate.py`)**: blocca duplicati, conflitti di asset, nomi non conformi, privilegi senza scadenza o senza policy di approvazione.
 3. **Provisioning automatico (`plan.py` + `SafeguardRestAdapter`)**: calcola il diff rispetto allo stato corrente (dry-run di default), applica le modifiche solo con `--yes` in modo idempotente e registra ogni azione in un audit log JSONL senza segreti.
-4. **Interazione conversazionale AI (`ad_advisor.py`, `explain.py`)**: sopra al cuore di provisioning automatico su One Identity Safeguard, un assistente conversazionale in linguaggio naturale permette di interrogare un export Active Directory (LDIF/CSV, sola lettura) e rivedere normalizzazione, validazione e piano/diff prima di approvare l'esecuzione (`apply --yes`). Il provisioning resta deterministico e ripetibile; il layer AI opzionale e' disattivabile con `--no-ai` e ripiega sempre sulle regole.
+4. **Preview UX conversazionale (`ad_advisor.py`, `explain.py`)**: le schermate in stile chat AI sono una **preview UX statica** costruita sopra gli **output reali dei comandi CLI one-shot** (`ad_advisor.py`, `explain.py`) — **non** è una web app chat integrata. Permette di visualizzare come un operatore potrebbe interrogare in sola lettura un export AD (LDIF/CSV) e rivedere normalizzazione, validazione e piano/diff prima di approvare `apply --yes`. Il provisioning resta deterministico e ripetibile; il layer AI opzionale è disattivabile con `--no-ai` e ripiega sempre sulle regole.
 
 ## A chi serve
 Team IAM/PAM e operations che gestiscono onboarding e allineamento massivo di asset ed entitlement privilegiati su One Identity Safeguard e vogliono un flusso automatico, ripetibile e verificabile prima e dopo l'applicazione.
@@ -55,7 +55,7 @@ flowchart LR
 ## Installazione
 Solo libreria standard Python (>= 3.9), nessuna dipendenza esterna, nessun virtualenv:
 ```bash
-git clone <url-del-repo> pam-csv-provisioner && cd pam-csv-provisioner
+git clone https://github.com/luigidm9111/pam-csv-provisioner pam-csv-provisioner && cd pam-csv-provisioner
 export PYTHONPATH=src
 ```
 
@@ -75,8 +75,8 @@ python3 -m pam_csv_provisioner plan examples/sources/inventory.json --mapping ex
 python3 -m pam_csv_provisioner apply examples/clean_accounts.csv --state /tmp/state.json --audit /tmp/audit.jsonl --yes --no-ai
 python3 -m pam_csv_provisioner plan  examples/clean_accounts.csv --state /tmp/state.json --no-ai   # "No changes"
 
-# Advisor AD in sola lettura su export LDIF/CSV sintetico confrontato col piano
-python3 -m pam_csv_provisioner advise examples/clean_accounts.csv --ad-export examples/sources/ad_export.ldif --no-ai
+# Advisor AD in sola lettura su export LDIF/CSV sintetico confrontato col piano (data fissata per riproducibilità)
+python3 -m pam_csv_provisioner advise examples/clean_accounts.csv --ad-export examples/sources/ad_export.ldif --today 2026-12-20 --no-ai
 ```
 Opzioni principali: `--source-format auto|csv|json|ad`, `--mapping` (JSON/YAML), `--ad-export` (LDIF/CSV), `--rules`, `--adapter memory|safeguard`, `--state`, `--prune` (elimina anche gli account gestiti assenti dalla sorgente), `--audit`, `--yes`, `--no-ai`, `--today YYYY-MM-DD`. Exit code: `0` ok, `1` validazione fallita, `2` argomenti incompleti, `3` errore in applicazione.
 
@@ -102,7 +102,7 @@ Le regole deterministiche vengono sempre eseguite; se `LLM_API_KEY` e' configura
 
 ## Output ed esempi
 ### Interfaccia chat AI (anteprima UI con output reale del motore, dati sintetici)
-> Le due schermate seguenti sono un'**anteprima UI chat** costruita sopra gli **output reali** dei comandi `advise`, `normalize` e `plan` eseguiti sui dati sintetici del repository (nessuna connessione a Active Directory o One Identity Safeguard reali).
+> Le due schermate seguenti sono una **preview UX statica** costruita sopra gli **output reali** dei comandi CLI one-shot `advise`, `normalize` e `plan` eseguiti sui dati sintetici del repository (non una web app chat integrata; nessuna connessione a Active Directory o One Identity Safeguard reali). **Nota riproducibilità date:** `01-ai-chat-ad-advisor.png` usa `--today 2026-12-20` (`hugo.demo`: `309` giorni senza logon), mentre lo screenshot CLI `06-ad-advisor.png` è stato catturato con `--today 2026-12-17` (`306` giorni).
 
 **Audit Active Directory in linguaggio naturale** (`ad_advisor` in sola lettura su `ad_export.ldif` confrontato con `clean_accounts.csv`):
 
@@ -134,7 +134,7 @@ Apply, secondo plan idempotente e audit log:
 
 ![apply](docs/img/03-apply-idempotent.png)
 
-Advisor AD in sola lettura (`advise` su export LDIF confrontato col piano):
+Advisor AD in sola lettura (`advise` su export LDIF confrontato col piano, eseguito con `--today 2026-12-17` → `306` giorni di inattività per `hugo.demo`, vs `--today 2026-12-20` → `309` giorni in `01-ai-chat-ad-advisor.png`):
 
 ![ad-advisor](docs/img/06-ad-advisor.png)
 
@@ -184,7 +184,7 @@ tests/test_all.py
 ```
 Esecuzione test (senza rete, con trasporto HTTP e LLM mockati):
 ```bash
-/usr/bin/python3 -I -m unittest -v
+/usr/bin/python3 -I -m unittest discover -v
 ```
 
 ## Documentazione pubblica
@@ -217,7 +217,7 @@ In real PAM environments, entitlement requests arrive from **heterogeneous, mess
 1. **Normalization (`sources.py`)**: source adapters map custom CSV files (JSON/YAML mapping), JSON payloads, and pre-exported AD LDIF/CSV files into a single canonical schema.
 2. **Validation (`validate.py`)**: blocks duplicates, asset conflicts, naming violations, and privileged access without expiry or approval policy.
 3. **Automated provisioning (`plan.py` + `SafeguardRestAdapter`)**: computes a diff against current state (dry-run by default), applies changes only with `--yes` idempotently, and writes a secret-free JSONL audit log.
-4. **Conversational AI assistant layer (`ad_advisor.py`, `explain.py`)**: sitting on top of the automated One Identity Safeguard provisioning core, a natural-language chat experience lets operators inspect a pre-derived Active Directory export (LDIF/CSV, read-only) and review normalization, validation, and dry-run diff plans before approving execution (`apply --yes`). Core provisioning remains deterministic and repeatable; optional AI can be disabled with `--no-ai` and always falls back to rules.
+4. **Static conversational UX preview (`ad_advisor.py`, `explain.py`)**: the chat-style screenshots are a **static UX preview** over **real outputs from one-shot CLI commands** (`ad_advisor.py`, `explain.py`), **not** an integrated chat web app. They show read-only AD export inspection (LDIF/CSV) plus normalization, validation, and dry-run diff review before `apply --yes`. Core provisioning remains deterministic; optional AI is disabled with `--no-ai`.
 
 ## Who is it for
 IAM/PAM and operations teams managing bulk onboarding and alignment of privileged assets and entitlements on One Identity Safeguard who want automated, repeatable, and auditable checks before and after applying changes.
@@ -249,7 +249,7 @@ flowchart LR
 ## Installation
 Python standard library only (>= 3.9), no external dependencies, no virtualenv:
 ```bash
-git clone <repo-url> pam-csv-provisioner && cd pam-csv-provisioner
+git clone https://github.com/luigidm9111/pam-csv-provisioner pam-csv-provisioner && cd pam-csv-provisioner
 export PYTHONPATH=src
 ```
 
@@ -296,7 +296,7 @@ Deterministic rules always run; when `LLM_API_KEY` is set and `--no-ai` is not p
 
 ## Output and samples
 ### AI chat interface (UI preview backed by real engine output, synthetic data)
-> Both screenshots below show a **chat UI preview** populated with **real output** from `advise`, `normalize`, and `plan` run against the repository's synthetic sample files (no live Active Directory or One Identity Safeguard connections).
+> Both screenshots below show a **static chat UX preview** over **real output** from one-shot CLI commands `advise`, `normalize`, and `plan` on synthetic sample files (not an integrated chat web app; no live AD/Safeguard connections). **Date reproducibility note:** `01-ai-chat-ad-advisor.png` uses `--today 2026-12-20` (`309` stale days for `hugo.demo`), whereas `06-ad-advisor.png` uses `--today 2026-12-17` (`306` days).
 
 **Natural-language Active Directory audit** (read-only `ad_advisor` on `ad_export.ldif` compared against `clean_accounts.csv`):
 
@@ -324,7 +324,7 @@ Implement the `PamAdapter` interface (`adapters.py`: `list_assets`, `list_accoun
 ## Repo layout
 See the layout tree in the Italian section. Tests (network-free, mocked HTTP and LLM transport):
 ```bash
-/usr/bin/python3 -I -m unittest -v
+/usr/bin/python3 -I -m unittest discover -v
 ```
 
 ## Public documentation
