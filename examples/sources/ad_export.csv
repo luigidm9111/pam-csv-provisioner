@@ -1,0 +1,5 @@
+sAMAccountName,enabled,lastLogon,memberOf
+alice.demo,true,2026-12-10,CN=PAM-srv-app-01-operator;
+carol.demo,true,2026-12-15,CN=PAM-srv-app-01-admin;CN=Domain Admins
+erin.demo,true,2026-11-30,CN=PAM-srv-db-01-auditor
+gina.demo,false,2026-05-02,CN=PAM-srv-db-01-operator

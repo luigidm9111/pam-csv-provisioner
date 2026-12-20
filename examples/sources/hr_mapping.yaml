@@ -1,0 +1,17 @@
+# same mapping as hr_mapping.json, YAML subset
+columns:
+  account_name: UserID
+  asset_name: Server
+  network_address: IP
+  platform: OS
+  role: Profile
+  access_policy: Ticket policy
+  privileged: Admin?
+  expires_on: Valid until
+value_map:
+  role:
+    Administrator: admin
+  platform:
+    Linux: linux
+lowercase: [account_name, asset_name, access_policy, role, platform]
+date_format: "%d/%m/%Y"

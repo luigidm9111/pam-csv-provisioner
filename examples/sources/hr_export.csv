@@ -1,0 +1,4 @@
+UserID,Server,IP,OS,Profile,Ticket policy,Admin?,Valid until
+ALICE.DEMO,SRV-APP-01,10.0.0.11,Linux,Operator,Standard,no,
+CAROL.DEMO,SRV-APP-01,10.0.0.11,Linux,Administrator,Approval,yes,10/02/2027
+erin.demo,srv-db-01,10.0.0.21,Linux,Auditor,Standard,no,

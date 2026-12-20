@@ -1,0 +1,2 @@
+{"columns": {"account_name": "user", "asset_name": "host", "network_address": "address", "platform": "os",
+             "role": "level", "access_policy": "policy", "privileged": "elevated", "expires_on": "until"}}

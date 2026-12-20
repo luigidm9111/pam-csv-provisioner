@@ -1,0 +1,50 @@
+# Synthetic directory export (invented data)
+dn: CN=alice.demo,OU=Users,DC=example,DC=test
+objectClass: user
+sAMAccountName: alice.demo
+userAccountControl: 512
+lastLogon: 2026-12-10
+memberOf: CN=PAM-srv-app-01-operator,OU=Groups,DC=example,DC=test
+
+dn: CN=carol.demo,OU=Users,DC=example,DC=test
+objectClass: user
+sAMAccountName: carol.demo
+userAccountControl: 512
+lastLogon: 2026-12-15
+memberOf: CN=PAM-srv-app-01-admin,OU=Groups,DC=example,DC=test
+memberOf: CN=Domain Admins,OU=Groups,DC=example,DC=test
+
+dn: CN=erin.demo,OU=Users,DC=example,DC=test
+objectClass: user
+sAMAccountName: erin.demo
+userAccountControl: 512
+lastLogon: 2026-11-30
+memberOf: CN=PAM-srv-db-01-auditor,OU=Groups,DC=example,DC=test
+
+dn: CN=gina.demo,OU=Users,DC=example,DC=test
+objectClass: user
+sAMAccountName: gina.demo
+userAccountControl: 514
+lastLogon: 2026-05-02
+memberOf: CN=PAM-srv-db-01-operator,OU=Groups,DC=example,DC=test
+
+dn: CN=hugo.demo,OU=Users,DC=example,DC=test
+objectClass: user
+sAMAccountName: hugo.demo
+userAccountControl: 512
+lastLogon: 2026-02-14
+memberOf: CN=PAM-srv-app-01-viewer,OU=Groups,DC=example,DC=test
+
+dn: CN=PAM-srv-app-01-operator,OU=Groups,DC=example,DC=test
+objectClass: group
+cn: PAM-srv-app-01-operator
+member: CN=alice.demo,OU=Users,DC=example,DC=test
+
+dn: CN=PAM-srv-app-01-admin,OU=Groups,DC=example,DC=test
+objectClass: group
+cn: PAM-srv-app-01-admin
+member: CN=carol.demo,OU=Users,DC=example,DC=test
+
+dn: CN=PAM-srv-web-01-viewer,OU=Groups,DC=example,DC=test
+objectClass: group
+cn: PAM-srv-web-01-viewer

@@ -1,0 +1,4 @@
+{"records": [
+  {"user": "dave.demo", "host": "srv-web-01", "address": "10.0.0.31", "os": "linux", "level": "operator", "policy": "standard", "elevated": false},
+  {"user": "frank.demo", "host": "srv-web-01", "address": "10.0.0.31", "os": "linux", "level": "admin", "policy": "approval", "elevated": true, "until": "2027-02-01"}
+]}

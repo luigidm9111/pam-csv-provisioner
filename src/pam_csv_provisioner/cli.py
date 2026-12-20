@@ -3,18 +3,21 @@ import datetime as dt
 import sys
 from pathlib import Path
 
+from . import ad_advisor, adexport, sources
 from . import validate as V
 from .adapters import InMemoryAdapter, SafeguardRestAdapter
 from .explain import explain
 from .llm import LLMClient
 from .plan import AuditLog, apply_plan, build_plan, render_diff
-from .schema import load_csv_text
 
 
 def build_parser():
     p = argparse.ArgumentParser(prog="pam-csv-provisioner")
-    p.add_argument("command", choices=["validate", "plan", "apply"])
-    p.add_argument("csv")
+    p.add_argument("command", choices=["validate", "plan", "apply", "normalize", "advise"])
+    p.add_argument("csv", nargs="?", help="source file (CSV/JSON/LDIF); format auto-detected or --source-format")
+    p.add_argument("--source-format", choices=["auto", "csv", "json", "ad"], default="auto")
+    p.add_argument("--mapping", help="JSON/YAML mapping from source fields to the internal schema")
+    p.add_argument("--ad-export", help="directory export (LDIF/CSV) for the read-only advisor")
     p.add_argument("--rules")
     p.add_argument("--today", help="YYYY-MM-DD override (testing)")
     p.add_argument("--adapter", choices=["memory", "safeguard"], default="memory")
@@ -27,9 +30,32 @@ def build_parser():
 
 
 def main(argv=None):
-    a = build_parser().parse_args(argv)
+    p = build_parser()
+    a = p.parse_args(argv)
+    if a.command != "advise" and not a.csv:
+        p.error("the following arguments are required: csv")
     today = dt.date.fromisoformat(a.today) if a.today else None
-    rows, issues = load_csv_text(Path(a.csv).read_text())
+    mapping = sources.load_mapping(a.mapping) if a.mapping else None
+    rows, issues = sources.load_source(a.csv, a.source_format, mapping, today) if a.csv else (None, [])
+    if a.command == "normalize":
+        for i in issues:
+            print("# %s %s: %s" % (i.severity, i.code, i.message), file=sys.stderr)
+        print(sources.records_to_csv_text([{"account_name": r.account_name, "asset_name": r.asset_name,
+              "network_address": r.network_address, "platform": r.platform, "role": r.role,
+              "access_policy": r.access_policy, "privileged": str(r.privileged).lower(),
+              "expires_on": r.expires_on} for r in rows]), end="")
+        return 1 if V.has_errors(issues) else 0
+    if a.command == "advise":
+        if not a.ad_export:
+            print("advise needs --ad-export", file=sys.stderr)
+            return 2
+        if V.has_errors(issues):
+            print(explain(issues, LLMClient(enabled=not a.no_ai)))
+            print("\nsource errors: cannot advise against plan", file=sys.stderr)
+            return 1
+        findings = ad_advisor.advise(adexport.load_export(a.ad_export), rows, today or dt.date.today())
+        print(ad_advisor.brief(findings, LLMClient(enabled=not a.no_ai)), end="")
+        return 0
     if rows:
         issues += V.validate(rows, V.load_rules(a.rules), today)
     if issues:

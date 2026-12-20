@@ -1,0 +1,8 @@
+{
+  "group_pattern": "^PAM-(?P<asset>[a-z0-9-]+)-(?P<role>viewer|operator|admin|auditor)$",
+  "assets": {"srv-app-01": {"network_address": "10.0.0.11", "platform": "linux"},
+             "srv-db-01": {"network_address": "10.0.0.21", "platform": "linux"}},
+  "policy_by_role": {"admin": "approval"},
+  "privileged_roles": ["admin"],
+  "privileged_expiry_days": 60
+}
