@@ -23,7 +23,7 @@ Negli ambienti PAM reali le richieste di accesso arrivano da **fonti eterogenee 
 1. **Normalizzazione (`sources.py`)**: i *source adapter* trasformano CSV con colonne diverse (via mapping JSON/YAML), JSON ed export AD (LDIF/CSV gia' derivati) in uno schema canonico unico.
 2. **Validazione (`validate.py`)**: blocca duplicati, conflitti di asset, nomi non conformi, privilegi senza scadenza o senza policy di approvazione.
 3. **Provisioning automatico (`plan.py` + `SafeguardRestAdapter`)**: calcola il diff rispetto allo stato corrente (dry-run di default), applica le modifiche solo con `--yes` in modo idempotente e registra ogni azione in un audit log JSONL senza segreti.
-4. **Agente AI opzionale (`ad_advisor.py`, `explain.py`)**: puo' leggere un export Active Directory gia' derivato (LDIF/CSV, sola lettura) per segnalare account orfani, gruppi vuoti, privilegi eccessivi e mismatch col piano, oppure riassumere le anomalie di validazione. Il cuore del tool resta il provisioning automatico e deterministico; l'AI e' disattivabile con `--no-ai` e ripiega sempre sulle regole.
+4. **Interazione conversazionale AI (`ad_advisor.py`, `explain.py`)**: sopra al cuore di provisioning automatico su One Identity Safeguard, un assistente conversazionale in linguaggio naturale permette di interrogare un export Active Directory (LDIF/CSV, sola lettura) e rivedere normalizzazione, validazione e piano/diff prima di approvare l'esecuzione (`apply --yes`). Il provisioning resta deterministico e ripetibile; il layer AI opzionale e' disattivabile con `--no-ai` e ripiega sempre sulle regole.
 
 ## A chi serve
 Team IAM/PAM e operations che gestiscono onboarding e allineamento massivo di asset ed entitlement privilegiati su One Identity Safeguard e vogliono un flusso automatico, ripetibile e verificabile prima e dopo l'applicazione.
@@ -101,7 +101,23 @@ Il modulo `ad_advisor.py` analizza in **sola lettura** un export LDIF o CSV gia'
 Le regole deterministiche vengono sempre eseguite; se `LLM_API_KEY` e' configurata e non si passa `--no-ai`, l'agente AI sintetizza i finding in un breve riepilogo operativo senza mai modificare directory o piano. Con `--no-ai` o in caso di errore di rete/API resta attivo il fallback deterministico.
 
 ## Output ed esempi
-### Screenshot (output reale dei comandi, dati inventati)
+### Interfaccia chat AI (anteprima UI con output reale del motore, dati sintetici)
+> Le due schermate seguenti sono un'**anteprima UI chat** costruita sopra gli **output reali** dei comandi `advise`, `normalize` e `plan` eseguiti sui dati sintetici del repository (nessuna connessione a Active Directory o One Identity Safeguard reali).
+
+**Audit Active Directory in linguaggio naturale** (`ad_advisor` in sola lettura su `ad_export.ldif` confrontato con `clean_accounts.csv`):
+
+![ai-chat-ad-advisor](docs/img/01-ai-chat-ad-advisor.png)
+
+**Normalizzazione multi-formato e piano dry-run Safeguard** (`hr_export.csv`, `inventory.json`, `ad_export.ldif` -> diff idempotente con approvazione prima di `apply --yes`):
+
+![ai-chat-provisioning-plan](docs/img/02-ai-chat-provisioning-plan.png)
+
+### Dettagli tecnici CLI
+Output raw da terminale degli stessi flussi e della suite di test (dati inventati):
+
+<details>
+<summary>Mostra screenshot CLI e suite di test</summary>
+
 Validazione di un CSV con anomalie:
 
 ![validate](docs/img/01-validate.png)
@@ -125,6 +141,8 @@ Advisor AD in sola lettura (`advise` su export LDIF confrontato col piano):
 Suite di test (`unittest`):
 
 ![tests](docs/img/04-tests.png)
+
+</details>
 
 ## Estendere con un nuovo adapter
 Implementare l'interfaccia `PamAdapter` (`adapters.py`) e registrarla in `--adapter` (`cli.py`):
@@ -177,7 +195,7 @@ Il client `SafeguardRestAdapter` e' scritto da zero sulla base delle API REST pu
 * SDK ufficiale: https://github.com/OneIdentity/SafeguardDotNet
 
 ## Contatti
-Per maggiori informazioni scrivere via mail.
+Per maggiori informazioni scrivere via mail: [luigidm91@gmail.com](mailto:luigidm91@gmail.com).
 
 ## Licenza
 MIT (vedi `LICENSE`). Progetto personale di portfolio, reimplementazione generica scritta da zero da documentazione pubblica. Non affiliato ne' approvato dai vendor citati.
@@ -199,7 +217,7 @@ In real PAM environments, entitlement requests arrive from **heterogeneous, mess
 1. **Normalization (`sources.py`)**: source adapters map custom CSV files (JSON/YAML mapping), JSON payloads, and pre-exported AD LDIF/CSV files into a single canonical schema.
 2. **Validation (`validate.py`)**: blocks duplicates, asset conflicts, naming violations, and privileged access without expiry or approval policy.
 3. **Automated provisioning (`plan.py` + `SafeguardRestAdapter`)**: computes a diff against current state (dry-run by default), applies changes only with `--yes` idempotently, and writes a secret-free JSONL audit log.
-4. **Optional AI advisor (`ad_advisor.py`, `explain.py`)**: can inspect a pre-derived Active Directory export (LDIF/CSV, read-only) to flag orphan accounts, empty groups, excessive privileges, and plan mismatches, or summarize validation issues. Core provisioning remains fully deterministic; AI can be disabled with `--no-ai` and always falls back to rules.
+4. **Conversational AI assistant layer (`ad_advisor.py`, `explain.py`)**: sitting on top of the automated One Identity Safeguard provisioning core, a natural-language chat experience lets operators inspect a pre-derived Active Directory export (LDIF/CSV, read-only) and review normalization, validation, and dry-run diff plans before approving execution (`apply --yes`). Core provisioning remains deterministic and repeatable; optional AI can be disabled with `--no-ai` and always falls back to rules.
 
 ## Who is it for
 IAM/PAM and operations teams managing bulk onboarding and alignment of privileged assets and entitlements on One Identity Safeguard who want automated, repeatable, and auditable checks before and after applying changes.
@@ -277,11 +295,19 @@ Synthetic samples live under `examples/sources/`: `hr_export.csv` (`hr_mapping.j
 Deterministic rules always run; when `LLM_API_KEY` is set and `--no-ai` is not passed, the AI agent summarizes findings into a brief action list without ever modifying the directory or plan. With `--no-ai` or on any LLM/network failure, output falls back to deterministic rules.
 
 ## Output and samples
-Screenshots of real command output using invented data (same set in `docs/img/`): `01-validate.png`, `05-normalize-sources.png`, `02-dry-run-plan.png`, `03-apply-idempotent.png`, `06-ad-advisor.png`, `04-tests.png`.
+### AI chat interface (UI preview backed by real engine output, synthetic data)
+> Both screenshots below show a **chat UI preview** populated with **real output** from `advise`, `normalize`, and `plan` run against the repository's synthetic sample files (no live Active Directory or One Identity Safeguard connections).
 
-![normalize-sources](docs/img/05-normalize-sources.png)
+**Natural-language Active Directory audit** (read-only `ad_advisor` on `ad_export.ldif` compared against `clean_accounts.csv`):
 
-![ad-advisor](docs/img/06-ad-advisor.png)
+![ai-chat-ad-advisor](docs/img/01-ai-chat-ad-advisor.png)
+
+**Multi-format normalization and Safeguard dry-run plan** (`hr_export.csv`, `inventory.json`, `ad_export.ldif` -> idempotent diff with approval before `apply --yes`):
+
+![ai-chat-provisioning-plan](docs/img/02-ai-chat-provisioning-plan.png)
+
+### CLI technical details
+Raw terminal captures for the underlying commands and test suite (invented data) live in `docs/img/`: `01-validate.png`, `05-normalize-sources.png`, `02-dry-run-plan.png`, `03-apply-idempotent.png`, `06-ad-advisor.png`, `04-tests.png` (expandable in the Italian section above).
 
 ## Adding a new adapter
 Implement the `PamAdapter` interface (`adapters.py`: `list_assets`, `list_accounts`, `create_asset`, `update_asset`, `create_account`, `update_account`, `delete_account`) and register it under `--adapter` in `cli.py` (skeleton in the Italian section). Plan, diff, normalization, validation, and audit remain unchanged.
@@ -305,7 +331,7 @@ See the layout tree in the Italian section. Tests (network-free, mocked HTTP and
 `SafeguardRestAdapter` is written from scratch from the public One Identity Safeguard for Privileged Passwords REST API documentation (not tested against a live Safeguard appliance; the AD advisor/adapter operates only on synthetic LDIF/CSV exports and has not been tested against a live Active Directory). Reference URLs are listed in the Italian section (API access guide, query parameters, appliance Swagger, official SafeguardDotNet SDK).
 
 ## Contact
-For further information, please write by email.
+For further information, please email [luigidm91@gmail.com](mailto:luigidm91@gmail.com).
 
 ## License
 MIT (see `LICENSE`). Personal portfolio project, a generic reimplementation written from scratch from public documentation. Not affiliated with or endorsed by the vendors mentioned.
